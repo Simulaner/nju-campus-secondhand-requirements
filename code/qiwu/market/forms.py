@@ -33,11 +33,12 @@ class MultipleFileInput(forms.FileInput):
 class ImagesField(forms.Field):
     widget = MultipleFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})
 
-    def clean(self, files):
-        if len(files or []) > 9:
+    def clean(self, value):
+        files = value or []
+        if len(files) > 9:
             raise ValidationError("每件商品最多保留 9 张图片。")
         images = []
-        for file in files or []:
+        for file in files:
             if file.size > 5 * 1024 * 1024:
                 raise ValidationError("每张图片最大为 5 MB。")
             data = file.read()

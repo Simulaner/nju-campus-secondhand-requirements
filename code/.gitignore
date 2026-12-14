@@ -7,3 +7,7 @@ __pycache__/
 .mailbox/
 .env
 .audit-backup.jsonl
+
+.coverage
+.hypothesis/
+.pylint.d/

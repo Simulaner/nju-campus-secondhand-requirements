@@ -1,0 +1,5 @@
+# Install after make setup. Only needed for local analysis and coverage.
+coverage==7.18.0
+hypothesis==6.173.3
+pylint==4.2.0
+z3-solver==5.5.0.0
