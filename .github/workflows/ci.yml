@@ -1,23 +1,26 @@
 name: Qiwu Django CI
-# 每次推送都检查当前分支，包括实验四分支。
+# 每次推送都检查对应的提交。
 'on': [push]
 
+# 测试只需读取仓库。
 permissions:
   contents: read
 
 jobs:
   verify:
-    name: Django tests and SQLite races
+    name: Django tests and SQLite races (${{ github.event_name }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
         working-directory: code
     steps:
+      # 检出触发本次工作流的提交，后续命令在 code 目录执行。
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+      # 固定 Python 次版本，依赖清单变化时更新 pip 缓存。
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
@@ -25,10 +28,12 @@ jobs:
       # 项目 Makefile 会创建独立虚拟环境和本地测试配置。
       - name: Install locked dependencies
         run: make setup PYTHON=python3.12
+      # 编译并运行系统检查，在空数据库上验证迁移。
       - name: Build and migrate empty database
         run: make build migrate
-      # 交给 Django 自动发现全部用例，另用独立连接验证并发。
+      # 交给 Django 自动发现全部测试，包括参数化边界用例和交易流程。
       - name: Run full Django suite
         run: make test
+      # 用独立 SQLite 连接验证并发操作对业务状态的影响。
       - name: Check concurrent transactions
         run: .venv/bin/python qa/check_races.py
