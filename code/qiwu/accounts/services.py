@@ -52,9 +52,10 @@ def send_registration_code(email):
         # A delayed failure must not invalidate a newer code sent for this address.
         EmailVerification.objects.filter(pk=verification.pk).delete()
         raise ValidationError("验证码发送失败，请稍后重新发送。") from exc
+    return str(verification.pk)
 
 
-def register_user(*, email, code, display_name, password):
+def register_user(*, email, code, display_name, password, verification_id=None):
     email = campus_email(email)
     with transaction.atomic():
         now = timezone.now()
@@ -63,6 +64,7 @@ def register_user(*, email, code, display_name, password):
         verification = EmailVerification.objects.filter(email=email).first()
         if (
             verification is None
+            or (verification_id is not None and str(verification.pk) != verification_id)
             or verification.consumed_at is not None
             or now >= verification.expires_at
             or verification.attempts >= MAX_ATTEMPTS

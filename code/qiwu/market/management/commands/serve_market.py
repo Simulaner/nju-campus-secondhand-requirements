@@ -23,8 +23,13 @@ class Command(Runserver):
     help = "Start the local marketplace and scan for expired reservations."
     server_cls = MarketplaceServer
 
-    def inner_run(self, *args, **options):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
         self.stop_expiry = Event()
+
+    def inner_run(self, *args, **options):
+        if self.stop_expiry.is_set():
+            self.stop_expiry = Event()
         try:
             return super().inner_run(*args, **options)
         finally:
@@ -34,10 +39,13 @@ class Command(Runserver):
         # Only the bound server process scans, including when autoreload is enabled.
         self.scan_expired()
         super().on_bind(server_port)
-        Thread(target=self.expiry_loop, name="reservation-expiry", daemon=True).start()
+        # A scan may finish after the next run starts. Keep its original stop signal.
+        Thread(
+            target=self.expiry_loop, args=(self.stop_expiry,), name="reservation-expiry", daemon=True
+        ).start()
 
-    def expiry_loop(self):
-        while not self.stop_expiry.wait(SCAN_INTERVAL_SECONDS):
+    def expiry_loop(self, stop_event):
+        while not stop_event.wait(SCAN_INTERVAL_SECONDS):
             self.scan_expired()
 
     def scan_expired(self):

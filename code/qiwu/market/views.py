@@ -161,7 +161,7 @@ def my_product(request, pk):
         "market/product.html",
         {
             "product": product,
-            "reviews": product.reviews.order_by("-created_at"),
+            "reviews": product.reviews.select_related("reviewer").order_by("-created_at"),
             "decisions": product.moderation_records.select_related("operator"),
             "can_unpublish": not request.user.is_staff
             and product.status in PUBLIC_PRODUCT_STATUSES,

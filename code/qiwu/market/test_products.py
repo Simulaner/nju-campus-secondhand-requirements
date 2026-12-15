@@ -236,6 +236,21 @@ class ProductWorkflowTests(TestCase):
         self.assertEqual(ReviewRecord.objects.count(), 1)
         self.assertEqual(Notification.objects.filter(recipient=self.seller).count(), 1)
 
+    def test_seller_sees_who_rejected_a_violation(self):
+        product = self.pending()
+        result = self.moderating.post(
+            reverse("moderate", args=[product.pk]),
+            {"decision": ReviewDecision.REJECTED, "version": product.version,
+             "reason": "商品描述违反发布规则"},
+        )
+        self.assertRedirects(result, reverse("review_queue"))
+        detail = reverse("my_product", args=[product.pk])
+        page = self.selling.get(detail)
+        self.assertContains(page, "商品描述违反发布规则")
+        self.assertTrue(f"审核人：{self.admin.display_name}" in page.content.decode(), "缺少审核人")
+        self.assertNotContains(page, self.admin.email)
+        self.assertEqual(self.buying.get(detail).status_code, 404)
+
     def test_rejection_reason_and_fresh_review_version_after_resubmission(self):
         product = self.pending()
         endpoint = reverse("moderate", args=[product.pk])

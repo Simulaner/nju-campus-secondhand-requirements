@@ -26,6 +26,7 @@
                 {% for review in reviews %}
                     <li>
                         <strong>{{ review.get_decision_display }}</strong>
+                        <span>审核人：{{ review.reviewer.display_name }}</span>
                         <time datetime="{{ review.created_at|date:'c' }}">{{ review.created_at|date:"Y-m-d H:i" }}</time>
                         {% if review.reason %}<p class="product-description">{{ review.reason }}</p>{% endif %}
                     </li>

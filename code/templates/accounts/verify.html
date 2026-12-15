@@ -10,6 +10,7 @@
         {% endif %}
         <form method="post">
             {% csrf_token %}
+            <input type="hidden" name="verification_id" value="{{ verification_id }}">
             {% include "accounts/fields.html" %}
             <button class="primary" type="submit">验证并注册</button>
         </form>
